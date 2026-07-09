@@ -1,0 +1,10 @@
+[package]
+name = "cartpole-control"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+plotters = { version = "0.3", default-features = false, features = ["bitmap_backend", "bitmap_encoder", "ttf"] }
+
+[profile.release]
+opt-level = 3
