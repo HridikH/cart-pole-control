@@ -56,12 +56,24 @@ impl Lqr {
             let ad_t_p = mat_mul(&transpose(&ad), &p);
             let ad_t_p_ad = mat_mul(&ad_t_p, &ad);
             let ad_t_p_bd = mat_vec(&transpose(&ad), &pbd); // Ad' (P Bd)
+            let mut raw = [[0.0; 4]; 4];
+            for i in 0..4 {
+                for j in 0..4 {
+                    raw[i][j] =
+                        q[i][j] + ad_t_p_ad[i][j] - ad_t_p_bd[i] * bt_p_ad[j] / s;
+                }
+            }
+            // Re-symmetrize. P is symmetric in exact arithmetic, but
+            // floating point rounding introduces a tiny asymmetry each
+            // update, and this iteration amplifies asymmetric error
+            // exponentially until P diverges. Averaging with the
+            // transpose removes the drift. Standard practice in
+            // Riccati solvers.
             let mut p_next = [[0.0; 4]; 4];
             let mut diff: f64 = 0.0;
             for i in 0..4 {
                 for j in 0..4 {
-                    p_next[i][j] =
-                        q[i][j] + ad_t_p_ad[i][j] - ad_t_p_bd[i] * bt_p_ad[j] / s;
+                    p_next[i][j] = 0.5 * (raw[i][j] + raw[j][i]);
                     diff = diff.max((p_next[i][j] - p[i][j]).abs());
                 }
             }
